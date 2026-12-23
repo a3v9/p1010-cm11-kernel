@@ -11,8 +11,8 @@ run() { # name, cmdline, system image (good|empty|none), expected ramdisk, insmo
   R=$W/root; rm -rf $R; mkdir -p $R/stage1 $R/lib/modules/2.6/a $R/dev $R/next; cp $B $R/stage1/busybox; cp init $R/init; chmod 755 $R/init
   for m in fsr fsr_stl rfs_glue rfs_fat j4fs; do echo $m > $R/lib/modules/2.6/a/$m.ko; done
   printf '#!/stage1/busybox sh\n/stage1/busybox cat "$1" >> /insmods\n' > $R/stage1/insmod; chmod 755 $R/stage1/insmod
-  cp $W/recovery.cpio $W/android.cpio $R/stage1/; echo "$2" > $R/cmd; cp $B $R/next/sh
-  printf '#!/next/sh sh\necho reached > /reached\n' > $R/next/go; chmod 755 $R/next/go
+  cp $W/recovery.cpio $W/android.cpio $R/stage1/; echo "$2" > $R/cmd; cp $B $R/next/busybox
+  printf '#!/next/busybox sh\necho reached > /reached\n' > $R/next/go; chmod 755 $R/next/go
   D=stlX; L=; if [ $3 != none ]; then sysimg $3; L=$(losetup -f --show $W/s.img); D=${L#/dev/}; fi
   P1010_CMDLINE=/cmd P1010_SYSDEV=$D P1010_NEXT=/next/go timeout 60 chroot $R /init 2> $W/err; rc=$?; [ -z "$L" ] || losetup -d $L
   got=$(cat $R/which 2>/dev/null); ins=$(cat $R/insmods 2>/dev/null | tr '\n' ' '); ok=PASS

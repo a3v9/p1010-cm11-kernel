@@ -29,3 +29,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: command -v busybox || (sudo apt-get update -q >/dev/null; sudo apt-get install -y -q busybox-static)
       - run: sudo bash stage1/test.sh
+      - if: always()
+        run: sudo bash stage1/test_trial.sh
