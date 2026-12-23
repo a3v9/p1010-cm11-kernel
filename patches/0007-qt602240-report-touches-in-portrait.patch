@@ -1,0 +1,30 @@
+--- a/drivers/input/touchscreen/qt602240.c
++++ b/drivers/input/touchscreen/qt602240.c
+@@ -552,8 +552,12 @@
+         if (fingerInfo[i].pressure == -1)
+             continue;
+ 
+-        input_report_abs(input_dev, ABS_MT_POSITION_X, fingerInfo[i].x);
+-        input_report_abs(input_dev, ABS_MT_POSITION_Y, fingerInfo[i].y);
++        /*
++         * The panel is landscape, the tablet is portrait: CM11 turns the picture with
++         * ro.sf.hwrotation=90 and expects touches in portrait. The top is the panel's right side.
++         */
++        input_report_abs(input_dev, ABS_MT_POSITION_X, fingerInfo[i].y);
++        input_report_abs(input_dev, ABS_MT_POSITION_Y, QT602240_MAX_XC - 1 - fingerInfo[i].x);
+         input_report_abs(input_dev, ABS_MT_TOUCH_MAJOR, fingerInfo[i].pressure);
+         input_report_abs(input_dev, ABS_MT_WIDTH_MAJOR, fingerInfo[i].width);
+         input_report_abs(input_dev, ABS_MT_TRACKING_ID, i);
+@@ -2468,10 +2472,10 @@
+     set_bit(EV_ABS, input_dev->evbit);
+ 
+     input_set_abs_params(input_dev, ABS_MT_POSITION_X,
+-            0, QT602240_MAX_XC-1, 0, 0);
++            0, QT602240_MAX_YC-1, 0, 0);
+ 
+     input_set_abs_params(input_dev, ABS_MT_POSITION_Y,
+-            0, QT602240_MAX_YC-1, 0, 0);
++            0, QT602240_MAX_XC-1, 0, 0);
+ 
+     input_set_abs_params(input_dev, ABS_MT_TOUCH_MAJOR,
+             0, QT602240_MAX_PRESSURE, 0, 0);
