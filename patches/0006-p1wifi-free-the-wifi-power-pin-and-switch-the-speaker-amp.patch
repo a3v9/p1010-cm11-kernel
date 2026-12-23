@@ -1,0 +1,76 @@
+--- a/arch/arm/mach-omap2/mux_p1wifi_rev_r03.c
++++ b/arch/arm/mach-omap2/mux_p1wifi_rev_r03.c
+@@ -55,7 +55,7 @@
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_AMP_SHDN			, 1)
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_GPS_EN			, 0)
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_GPS_NRST			, 1)
+-	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_WLAN_EN 			, 0)
++	/* OMAP_GPIO_WLAN_EN belongs to the vwl1271 regulator (Wi-Fi slot power) */
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_VIBTONE_EN		, 0)
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_TOUCH_EN			, 0)	  
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_LCD_EN_SET		, 1)
+--- a/arch/arm/mach-omap2/mux_p1wifi_rev_r08.c
++++ b/arch/arm/mach-omap2/mux_p1wifi_rev_r08.c
+@@ -55,7 +55,7 @@
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_AMP_SHDN			, 1)
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_GPS_EN			, 0)
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_GPS_NRST			, 1)
+-	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_WLAN_EN 			, 0)
++	/* OMAP_GPIO_WLAN_EN belongs to the vwl1271 regulator (Wi-Fi slot power) */
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_VIBTONE_EN		, 0)
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_TOUCH_EN			, 0)	  
+ 	SEC_OMAP_OUTPUT_GPIO(OMAP_GPIO_LCD_EN_SET		, 0)
+--- a/sound/soc/codecs/max9877.c
++++ b/sound/soc/codecs/max9877.c
+@@ -562,21 +562,9 @@
+ static int max9877_set_out_mode(struct snd_kcontrol *kcontrol,
+                 struct snd_ctl_elem_value *ucontrol)
+ {	
+-	//TI patch start
+-	static u32 testID = 0;
+-	//TI Patch end
+     curr_output_mode = ucontrol->value.integer.value[0];
+ 	
+ 	P(" mode : %d", curr_output_mode);
+-	//TI patch start : To prevent an initial noise case --> should be applied for this project only till find a real solution 
+-	if(testID < 2 && curr_output_mode == 0)
+-	{
+-		testID++;
+-		printk("[max9877] max9877_set_out_mode++ return once \n");
+-
+-		return;
+-	}
+-	//TI Patch end
+ 	
+ #ifdef APPLY_AUDIOTEST_APP
+ 	max9877_apply_case(curr_output_mode, twl4030_get_codec_mode());
+@@ -717,6 +705,20 @@
+ 	return 1;
+ }
+ 
++/*
++ * CM11's sound library is made for the MAX97000 of the Galaxy SL and switches the amplifier with
++ * "MAX97000 Output Mode". The choices have the same names here, but on this tablet the speaker
++ * hangs on input A only.
++ */
++static int max9877_set_cm_out_mode(struct snd_kcontrol *kcontrol,
++                struct snd_ctl_elem_value *ucontrol)
++{
++	if (ucontrol->value.integer.value[0] == INB_SPK_HP)
++		ucontrol->value.integer.value[0] = INA_SPK_HP;
++
++	return max9877_set_out_mode(kcontrol, ucontrol);
++}
++
+ static int max9877_get_osc_mode(struct snd_kcontrol *kcontrol,
+                 struct snd_ctl_elem_value *ucontrol)
+ {
+@@ -884,6 +886,8 @@
+ 					max9877_get_reg, max9877_set_reg),
+ 	SOC_ENUM_EXT("MAX9877 Output Mode", max9877_enum[0],
+ 					max9877_get_out_mode, max9877_set_out_mode),
++	SOC_ENUM_EXT("MAX97000 Output Mode", max9877_enum[0],
++					max9877_get_out_mode, max9877_set_cm_out_mode),
+ 	SOC_ENUM_EXT("MAX9877 Oscillator Mode", max9877_enum[1],
+ 					max9877_get_osc_mode, max9877_set_osc_mode),
+ 	SOC_ENUM_EXT("Amp Enable", max9877_enum[2],
