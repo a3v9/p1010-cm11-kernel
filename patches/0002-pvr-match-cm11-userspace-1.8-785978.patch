@@ -1,0 +1,37 @@
+diff -ru a/drivers/gpu/pvr/Makefile b/drivers/gpu/pvr/Makefile
+--- a/drivers/gpu/pvr/Makefile	2026-12-23 14:27:35.055723500 -0300
++++ b/drivers/gpu/pvr/Makefile	2026-12-23 14:27:36.744500800 -0300
+@@ -7,6 +7,9 @@
+ 	-DSERVICES4 \
+ 	-DSUPPORT_SRVINIT \
+ 	-DSUPPORT_PERCONTEXT_PB \
++	-DPVRSRV_USSE_EDM_STATUS_DEBUG \
++	-DPVRSRV_DUMP_MK_TRACE \
++	-DSUPPORT_LARGE_GENERAL_HEAP \
+ 	-DTRANSFER_QUEUE \
+ 	-DSYS_USING_INTERRUPTS \
+ 	-DSUPPORT_LINUX_X86_WRITECOMBINE \
+diff -ru a/drivers/gpu/pvr/pvrversion.h b/drivers/gpu/pvr/pvrversion.h
+--- a/drivers/gpu/pvr/pvrversion.h	2026-12-23 14:27:35.707723100 -0300
++++ b/drivers/gpu/pvr/pvrversion.h	2026-12-23 14:27:36.598754800 -0300
+@@ -36,16 +36,16 @@
+ 
+ #define PVRVERSION_FAMILY           "sgxddk"
+ #define PVRVERSION_BRANCHNAME       "1.8"
+-#define PVRVERSION_BUILD             789263
+-#define PVRVERSION_BSCONTROL        "blaze_android_sgx_ogles1_ogles2_GPL"
++#define PVRVERSION_BUILD             785978
++#define PVRVERSION_BSCONTROL        "CustomerGoogle_Android_ogles1_ogles2_GPL"
+ 
+-#define PVRVERSION_STRING           "blaze_android_sgx_ogles1_ogles2_GPL sgxddk 18 1.8@" PVR_STR2(PVRVERSION_BUILD)
++#define PVRVERSION_STRING           "CustomerGoogle_Android_ogles1_ogles2_GPL sgxddk 18 1.8@" PVR_STR2(PVRVERSION_BUILD)
+ #define PVRVERSION_STRING_SHORT     "1.8@" PVR_STR2(PVRVERSION_BUILD)
+ 
+ #define COPYRIGHT_TXT               "Copyright (c) Imagination Technologies Ltd. All Rights Reserved."
+ 
+ #define PVRVERSION_BUILD_HI          78
+-#define PVRVERSION_BUILD_LO          9263
++#define PVRVERSION_BUILD_LO          5978
+ #define PVRVERSION_STRING_NUMERIC    PVR_STR2(PVRVERSION_MAJ) "." PVR_STR2(PVRVERSION_MIN) "." PVR_STR2(PVRVERSION_BUILD_HI) "." PVR_STR2(PVRVERSION_BUILD_LO)
+ 
+ #endif /* _PVRVERSION_H_ */
