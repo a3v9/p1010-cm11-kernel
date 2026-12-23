@@ -8,6 +8,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash build.sh
+      - name: run the module loader under ARM emulation
+        run: |
+          sudo apt-get install -y -q qemu-user-static >/dev/null
+          rc=0; qemu-arm-static out/insmod /no/such/file || rc=$?; echo "missing file: $rc"; [ $rc = 1 ]
+          rc=0; qemu-arm-static out/insmod || rc=$?; echo "no argument: $rc"; [ $rc = 1 ]
+          rc=0; qemu-arm-static -strace out/insmod out/System.map 2> trace || rc=$?; tail -4 trace | cut -c1-160; echo "not a module: $rc"; [ $rc = 2 ]
+          grep -q "init_module" trace
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: kernel, path: out/, retention-days: 30 }

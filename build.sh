@@ -36,4 +36,9 @@ rc=0; make -k -C "$S" KCFLAGS="-mno-unaligned-access" -j"$(nproc)" zImage > "$OU
 grep -nE ' error: |Error [0-9]+$|undefined reference|No rule to make' "$OUT/build.log" | head -60 || true
 [ $rc = 0 ] || { echo "BUILD FAILED"; tail -5 "$OUT/build.log"; exit 1; }
 [ "$(cat "$O/include/config/kernel.release")" = "$RELEASE" ] || { echo "wrong release"; exit 1; }
-cp "$O/arch/arm/boot/zImage" "$O/System.map" "$OUT/"; ls -l "$OUT"
+cp "$O/arch/arm/boot/zImage" "$O/System.map" "$OUT/"
+echo "== stage 1 module loader"
+"${CROSS_COMPILE}gcc" -Os -marm -march=armv7-a -mfloat-abi=soft -ffreestanding -fno-builtin -fno-stack-protector \
+  -nostdlib -static -Wall -Werror -o "$OUT/insmod" "$HERE/tools/insmod.c"
+"${CROSS_COMPILE}strip" "$OUT/insmod"; "${CROSS_COMPILE}readelf" -hl "$OUT/insmod" | grep -E 'Type:|Machine|Entry|LOAD'
+ls -l "$OUT"
