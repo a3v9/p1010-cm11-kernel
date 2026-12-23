@@ -40,3 +40,4 @@ jobs:
       - run: sudo BB=$PWD/busybox-rom bash stage1/test.sh
       - run: sudo BB=$PWD/busybox-rom bash stage1/test_trial.sh
       - run: sudo BB=$PWD/busybox-rom bash stage1/test_install.sh
+      - run: sudo BB=$PWD/busybox-rom bash stage1/test_drivers.sh
