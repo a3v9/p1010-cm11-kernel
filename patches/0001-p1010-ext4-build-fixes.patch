@@ -61,16 +61,3 @@
  #endif
  
  	sprintf(buf, "%s\n", (cable_state == MICROUSBIC_USB_CABLE)?"USB_STATE_CONFIGURED":"USB_STATE_NOTCONFIGURED");
---- a/scripts/mkcompile_h
-+++ b/scripts/mkcompile_h
-@@ -64,8 +64,8 @@
-   echo \#define UTS_VERSION \"`echo $UTS_VERSION | $UTS_TRUNCATE`\"
- 
-   echo \#define LINUX_COMPILE_TIME \"`date +%T`\"
--  echo \#define LINUX_COMPILE_BY \"DooMLoRD\"
--  echo \#define LINUX_COMPILE_HOST \"UtterChaos\"
-+  echo \#define LINUX_COMPILE_BY \"${KBUILD_BUILD_USER:-p1010}\"
-+  echo \#define LINUX_COMPILE_HOST \"${KBUILD_BUILD_HOST:-ext4-kernel}\"
- 
-   domain=`dnsdomainname 2> /dev/null`
-   if [ -z "$domain" ]; then
