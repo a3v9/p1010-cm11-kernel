@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run the real stage 1 script in a chroot (as root) with small stand-in ramdisks.
-set -u; cd "$(dirname "$0")"; B=$(command -v busybox); W=$(mktemp -d); fail=0
+set -u; cd "$(dirname "$0")"; B=${BB:-$(command -v busybox)}; W=$(mktemp -d); fail=0
 mk() { (cd "$1" && find . -mindepth 1 | sed 's#^\./##' | sort | cpio -o -H newc --quiet); }
 mkdir -p $W/rec/sbin $W/rec/res/etc $W/and/sbin
 for k in rec and; do printf '#!/sbin/sh\n' > $W/$k/init; chmod 750 $W/$k/init; done

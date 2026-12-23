@@ -27,7 +27,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: command -v busybox || (sudo apt-get update -q >/dev/null; sudo apt-get install -y -q busybox-static)
-      - run: sudo bash stage1/test.sh
-      - if: always()
-        run: sudo bash stage1/test_trial.sh
+      - name: build the ROM's busybox version with the same cut-down options
+        run: |
+          curl -fsSL --retry 3 https://busybox.net/downloads/busybox-1.22.1.tar.bz2 | tar xj; cd busybox-1.22.1
+          make defconfig >/dev/null
+          for o in DESKTOP DATE RDATE INETD FEATURE_MOUNT_NFS FEATURE_INETD_RPC NTPD TC SELINUX PAM; do sed -i "s/^CONFIG_$o=y/# CONFIG_$o is not set/" .config; done
+          sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config; (yes '' || true) | make oldconfig >/dev/null
+          make -j4 > build.log 2>&1 || { grep -m9 -E 'rror|undefined' build.log; exit 1; }
+          cp busybox ../bb; cd ..; ./bb | head -1; if ./bb od -An -tu4 -N4 bb; then echo "od is not cut down"; exit 1; fi
+      - name: the old trial run must fail here like it did on the tablet
+        run: sudo BB=$PWD/bb TRIAL=trial-old.sh bash stage1/test_trial.sh | tee old.txt || true; grep -q 'good image. exit 1, cannot read the image' old.txt
+      - run: sudo BB=$PWD/bb bash stage1/test.sh
+      - run: sudo BB=$PWD/bb bash stage1/test_trial.sh
+      - run: sudo BB=$PWD/bb bash stage1/test_install.sh

@@ -3,24 +3,22 @@
 # CM11's charger mode. Writes nothing to flash. The last line printed is the reason for a failure.
 D=/tmp/p1010k; BB=$D/busybox; IMG=$D/boot.img; T=/tmp/p1010trial
 NCWM=@CWM@; NCM11=@CM11@
+SKIP=@SKIP@; SIZE=@SIZE@	# where the ramdisk sits in the image: first 4 KB block, bytes
 bad() { echo "$1"; exit 1; }
-num() { $BB od -An -tu4 -j$1 -N4 $IMG | $BB tr -d ' '; }
 clean() {
 	for m in system sys proc; do $BB grep -q " $T/$m " /proc/mounts && $BB umount $T/$m; done
 	$BB grep -q " $T" /proc/mounts && bad "could not clean up"
 	$BB rm -rf $T
 }
-K=$(num 8); R=$(num 16); [ "$K" -gt 1000000 ] && [ "$R" -gt 1000000 ] || bad "cannot read the image"
-SKIP=$((1 + (K + 4095) / 4096))
 unpack() {
 	clean; $BB mkdir -p $T && cd $T || bad "no space"
-	$BB dd if=$IMG bs=4096 skip=$SKIP 2>/dev/null | $BB head -c $R | $BB gunzip -c | $BB cpio -iu 2>/dev/null
+	$BB dd if=$IMG bs=4096 skip=$SKIP 2>/dev/null | $BB head -c $SIZE | $BB gunzip -c | $BB cpio -iu 2>/dev/null
 	[ -x init ] && [ -x stage1/busybox ] && [ -x stage1/insmod ] && [ -s stage1/recovery.cpio ] && [ -s stage1/android.cpio ] || bad "startup files did not unpack"
-	printf '#!/busybox sh\necho ok > /reached\n' > go; $BB cp $BB busybox; $BB chmod 755 go busybox; echo "$1" > cmd
+	$BB printf '#!/busybox sh\necho ok > /reached\n' > go; $BB cp $BB busybox; $BB chmod 755 go busybox; echo "$1" > cmd
 }
 run() { # name, command line, program that must exist afterwards
 	unpack "$2"
-	[ "$1" = CWM ] || { rm -f stage1/insmod; printf '#!/busybox sh\nexit 0\n' > stage1/insmod; $BB chmod 755 stage1/insmod; }  # modules are already loaded
+	[ "$1" = CWM ] || { $BB rm -f stage1/insmod; $BB printf '#!/busybox sh\nexit 0\n' > stage1/insmod; $BB chmod 755 stage1/insmod; }  # modules are already loaded
 	P1010_CMDLINE=/cmd P1010_NEXT=/go $BB chroot $T /init; RC=$?
 	[ $RC = 0 ] && [ -f reached ] || bad "$1 startup did not finish ($RC)"
 	[ -x init ] && [ ! -e stage1 ] || bad "$1 startup left the wrong files"
