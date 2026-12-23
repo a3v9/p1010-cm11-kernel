@@ -1,0 +1,16 @@
+# Files/directories taken from the Galaxy SL ICS tree
+drivers/gpu/pvr
+net/core
+net/ipv4
+net/ipv6
+net/netfilter
+net/bluetooth
+include/net
+include/linux/netfilter
+include/linux/skbuff.h
+include/linux/netdevice.h
+include/linux/kernel.h
+include/linux/android_aid.h
+lib/Makefile
+lib/kstrtox.c
+lib/vsprintf.c
