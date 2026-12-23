@@ -1,0 +1,46 @@
+#!/stage1/busybox sh
+# GT-P1010 stage 1: unpack CWM or CM11 over this ramdisk, then start its init.
+# P1010_* are only set by the installer's trial run and by the tests.
+BB=/stage1/busybox
+CMDLINE=${P1010_CMDLINE:-/proc/cmdline}
+SYSDEV=${P1010_SYSDEV:-stl9}
+$BB mkdir -p /proc /sys /dev/block /system
+$BB mount -t proc proc /proc
+$BB mount -t sysfs sysfs /sys
+[ -e /dev/null ] || $BB mknod /dev/null c 1 3
+[ -e /dev/kmsg ] || $BB mknod /dev/kmsg c 1 11
+log() { echo "<4>p1010-stage1: $1" > /dev/kmsg; }
+
+if $BB grep -qE '(^| )bootmode=2( |$)|androidboot.mode=(reboot_)?recovery' $CMDLINE; then
+	MODE=recovery	# CWM loads the storage modules itself, as it always did
+else
+	MODE=android
+	$BB grep -qE '(^| )bootmode=5( |$)|androidboot.mode=usb_charger' $CMDLINE && MODE=charger
+	for m in fsr fsr_stl rfs_glue rfs_fat j4fs; do
+		/stage1/insmod $($BB find /lib/modules -name $m.ko) || log "insmod $m failed"
+	done
+fi
+if [ $MODE = android ]; then
+	# No usable CM11 on /system: start CWM, so the tablet can still be repaired.
+	# stl9 is missing from /proc/partitions until it is opened, so ask sysfs.
+	n=0; while [ ! -e /sys/block/$SYSDEV/dev ] && [ $n -lt 10 ]; do $BB sleep 1; n=$((n + 1)); done
+	dev=$($BB cat /sys/block/$SYSDEV/dev)
+	$BB mknod /dev/block/$SYSDEV b ${dev%:*} ${dev#*:}
+	$BB mount -t ext4 -o ro /dev/block/$SYSDEV /system
+	[ -f /system/build.prop ] || MODE=recovery
+	$BB umount /system
+fi
+log "mode $MODE"
+
+cd /
+$BB rm -f /init
+if [ $MODE = recovery ]; then
+	$BB cpio -iu < /stage1/recovery.cpio
+else
+	$BB cpio -iu < /stage1/android.cpio
+	[ $MODE = charger ] && $BB cp /lpm.rc /init.rc && $BB rm -f /init.p1wifi*.rc
+fi
+$BB umount /sys
+$BB umount /proc
+$BB rm -rf /stage1 /dev/block /dev/null /dev/kmsg
+exec ${P1010_NEXT:-/init}

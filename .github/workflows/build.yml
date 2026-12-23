@@ -22,3 +22,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'kernel-${{ matrix.variant }}', path: out/, retention-days: 30 }
+  stage1:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v busybox || (sudo apt-get update -q >/dev/null; sudo apt-get install -y -q busybox-static)
+      - run: sudo bash stage1/test.sh
