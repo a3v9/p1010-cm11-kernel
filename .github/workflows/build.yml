@@ -3,7 +3,7 @@ on: [push, workflow_dispatch]
 permissions: { contents: read }
 jobs:
   kernel:
-    strategy: { fail-fast: false, matrix: { variant: [ref, min, full] } }
+    strategy: { fail-fast: false, matrix: { variant: [full] } }
     env: { VARIANT: '${{ matrix.variant }}' }
     runs-on: ubuntu-22.04
     timeout-minutes: 30

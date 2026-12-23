@@ -31,5 +31,5 @@ CONFIG_NETFILTER_XT_MATCH_SOCKET=y
 CONFIG_NETFILTER_XT_TARGET_TPROXY=y
 CONFIG_NETFILTER_XT_TARGET_TCPMSS=y
 CONFIG_TUN=y
-CONFIG_NEW_LEDS=y
-CONFIG_LEDS_CLASS=y
+# Samsung qt602240 touch driver creates its own "leds" class; the generic one makes its probe fail (-EEXIST)
+# CONFIG_NEW_LEDS is not set
