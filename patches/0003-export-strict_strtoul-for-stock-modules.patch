@@ -1,0 +1,15 @@
+--- a/lib/kstrtox.c	2026-12-23 14:39:44.697443000 -0300
++++ b/lib/kstrtox.c	2026-12-23 14:39:44.918445900 -0300
+@@ -248,3 +248,12 @@
+ kstrto_from_user(kstrtos16_from_user,	kstrtos16,	s16);
+ kstrto_from_user(kstrtou8_from_user,	kstrtou8,	u8);
+ kstrto_from_user(kstrtos8_from_user,	kstrtos8,	s8);
++
++/* Samsung's prebuilt yas_mag/yas_ori modules import the old symbol */
++#undef strict_strtoul
++int strict_strtoul(const char *cp, unsigned int base, unsigned long *res);
++int strict_strtoul(const char *cp, unsigned int base, unsigned long *res)
++{
++	return kstrtoul(cp, base, res);
++}
++EXPORT_SYMBOL(strict_strtoul);
