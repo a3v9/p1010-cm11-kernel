@@ -28,6 +28,7 @@ done < "$HERE/config/from-ics-tree.txt"
 fi
 cd "$S"; for p in "$HERE"/patches/*.patch; do
   case "$VARIANT:$(basename "$p")" in full:*|*:0001-*) echo "== $(basename "$p")"; patch -p1 --forward < "$p";; esac; done
+[ "$VARIANT" != full ] || bash "$HERE/wifi.sh" prepare "$S" "$W"
 FRAG=$HERE/config/$VARIANT.fragment; "${CROSS_COMPILE}gcc" --version | head -1
 [ ! -d "$HERE/overlay" ] || cp -r "$HERE/overlay/." "$S/"
 cat "$HERE/config/stock-p1010.config" "$FRAG" > "$O/.config"
@@ -45,8 +46,10 @@ grep -nE ' error: |Error [0-9]+$|undefined reference|No rule to make' "$OUT/buil
 [ $rc = 0 ] || { echo "BUILD FAILED"; tail -5 "$OUT/build.log"; exit 1; }
 [ "$(cat "$O/include/config/kernel.release")" = "$RELEASE" ] || { echo "wrong release"; exit 1; }
 cp "$O/arch/arm/boot/zImage" "$O/System.map" "$OUT/"
+if [ "$VARIANT" = full ]; then echo "== Wi-Fi modules"; cp "$O/Module.symvers" "$OUT/"; wifi=0; bash "$HERE/wifi.sh" build "$S" "$W" "$OUT" || wifi=$?; fi
 echo "== stage 1 module loader"
 "${CROSS_COMPILE}gcc" -Os -marm -march=armv7-a -mfloat-abi=soft -ffreestanding -fno-builtin -fno-stack-protector \
   -nostdlib -static -Wall -Werror -o "$OUT/insmod" "$HERE/tools/insmod.c"
 "${CROSS_COMPILE}strip" "$OUT/insmod"; "${CROSS_COMPILE}readelf" -hl "$OUT/insmod" | grep -E 'Type:|Machine|Entry|LOAD'
 ls -l "$OUT"
+exit "${wifi:-0}"

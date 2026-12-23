@@ -33,3 +33,6 @@ CONFIG_NETFILTER_XT_TARGET_TCPMSS=y
 CONFIG_TUN=y
 # Samsung qt602240 touch driver creates its own "leds" class; the generic one makes its probe fail (-EEXIST)
 # CONFIG_NEW_LEDS is not set
+# Wi-Fi: CM11's own wl12xx driver (built as modules, see wifi.sh). Its slot is switched by a fixed regulator.
+CONFIG_REGULATOR_FIXED_VOLTAGE=y
+CONFIG_WL12XX_PLATFORM_DATA=y

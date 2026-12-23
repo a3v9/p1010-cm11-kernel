@@ -1,0 +1,101 @@
+--- a/arch/arm/mach-omap2/hsmmc.c
++++ b/arch/arm/mach-omap2/hsmmc.c
+@@ -334,13 +334,6 @@
+ 		}
+ #endif
+ 
+-#ifndef CONFIG_TIWLAN_SDIO
+-/* CHKIM 2011/04/01 for TI-WIFI */
+-	if (c->mmc == /* CONFIG_TIWLAN_MMC_CONTROLLER*/ 3) 
+-	{
+-		mmc->name = "TIWLAN_SDIO";
+-	}
+-#endif
+ 		mmc->slots[0].name = hc->name;
+ 		mmc->nr_slots = 1;
+ 		mmc->slots[0].caps = c->caps;
+--- a/arch/arm/mach-omap2/board-p1wifi-peripherals.c
++++ b/arch/arm/mach-omap2/board-p1wifi-peripherals.c
+@@ -35,6 +35,8 @@
+ #include <linux/gpio.h>
+ #include <linux/i2c/twl.h>
+ #include <linux/regulator/machine.h>
++#include <linux/regulator/fixed.h>
++#include <linux/wl12xx.h>
+ #include <linux/mmc/host.h>
+ #include <linux/leds.h>
+ #include "twl4030.h"
+@@ -462,10 +464,12 @@
+ 		.power_saving	= true,
+ 	},
+ 	{
++		.name		= "wl1271",
+ 		.mmc		= 3,
+-		.caps		= MMC_CAP_4_BIT_DATA,
++		.caps		= MMC_CAP_4_BIT_DATA | MMC_CAP_POWER_OFF_CARD,
+ 		.gpio_cd	= -EINVAL,
+ 		.gpio_wp	= -EINVAL,
++		.nonremovable	= true,
+ 	},
+ 	{}      /* Terminator */
+ };
+@@ -760,7 +764,59 @@
+ };
+ #endif // CONFIG_PHONE_IPC_SPI
+ 
++/* Wi-Fi: WL127x on MMC3, driven by wl12xx. WLAN_EN is the power switch of the slot. */
++static struct regulator_consumer_supply p1wifi_vwlan_supply = {
++	.supply		= "vmmc",
++	.dev_name	= "mmci-omap-hs.2",
++};
++
++static struct regulator_init_data p1wifi_vwlan_data = {
++	.constraints = {
++		.valid_ops_mask	= REGULATOR_CHANGE_STATUS,
++	},
++	.num_consumer_supplies	= 1,
++	.consumer_supplies	= &p1wifi_vwlan_supply,
++};
++
++static struct fixed_voltage_config p1wifi_vwlan_config = {
++	.supply_name	= "vwl1271",
++	.microvolts	= 1800000,
++	.gpio		= OMAP_GPIO_WLAN_EN,
++	.startup_delay	= 70000,
++	.enable_high	= 1,
++	.enabled_at_boot = 0,
++	.init_data	= &p1wifi_vwlan_data,
++};
++
++static struct platform_device p1wifi_vwlan_device = {
++	.name	= "reg-fixed-voltage",
++	.id	= 1,
++	.dev	= {
++		.platform_data = &p1wifi_vwlan_config,
++	},
++};
++
++static struct wl12xx_platform_data p1wifi_wlan_data __initdata = {
++	.irq			= OMAP_GPIO_IRQ(OMAP_GPIO_WLAN_HOST_WAKE),
++	.board_ref_clock	= WL12XX_REFCLOCK_38,	/* STRFRefClock = 2 in the stock tiwlan.ini */
++};
++
++static int __init p1wifi_wlan_init(void)
++{
++	int ret = gpio_request(OMAP_GPIO_WLAN_HOST_WAKE, "wlan_irq");
++
++	if (ret) {
++		pr_err("p1wifi: no Wi-Fi interrupt pin: %d\n", ret);
++		return ret;
++	}
++	gpio_direction_input(OMAP_GPIO_WLAN_HOST_WAKE);
++	return wl12xx_set_platform_data(&p1wifi_wlan_data);
++}
++device_initcall(p1wifi_wlan_init);
++
+ static struct platform_device *board_devices[] __initdata = {
++
++	&p1wifi_vwlan_device,
+ 
+ 	&headset_switch_device,
+ #ifdef CONFIG_WL127X_RFKILL
