@@ -1,0 +1,99 @@
+--- a/drivers/input/touchscreen/qt602240.c
++++ b/drivers/input/touchscreen/qt602240.c
+@@ -536,15 +536,21 @@
+ #endif
+ #endif  //DRIVER_FILTER
+ 
+-static void release_all_fingers(struct input_dev *input_dev)
+-{
+-    int i;
+-    for ( i= 0; i<MAX_USING_FINGER_NUM; ++i )
+-    {
+-        if ( fingerInfo[i].pressure == -1 )
++/*
++ * Android 4.x: fingers that are up are left out of the report (they used to be sent once with
++ * TOUCH_MAJOR 0), and BTN_TOUCH must follow the touch state. The device advertises BTN_TOUCH, so
++ * without it every touch is taken for a hovering finger.
++ */
++static int report_fingers(struct input_dev *input_dev)
++{
++    int i, down = 0;
++
++    for (i = 0; i < MAX_USING_FINGER_NUM; ++i)
++    {
++        if (fingerInfo[i].pressure == 0)
++            fingerInfo[i].pressure = -1;
++        if (fingerInfo[i].pressure == -1)
+             continue;
+-
+-        fingerInfo[i].pressure = 0;
+ 
+         input_report_abs(input_dev, ABS_MT_POSITION_X, fingerInfo[i].x);
+         input_report_abs(input_dev, ABS_MT_POSITION_Y, fingerInfo[i].y);
+@@ -552,12 +558,23 @@
+         input_report_abs(input_dev, ABS_MT_WIDTH_MAJOR, fingerInfo[i].width);
+         input_report_abs(input_dev, ABS_MT_TRACKING_ID, i);
+         input_mt_sync(input_dev);
+-
+-        if ( fingerInfo[i].pressure == 0 )
+-            fingerInfo[i].pressure= -1;
+-    }
+-
++        down++;
++    }
++
++    if (!down)
++        input_mt_sync(input_dev);
++    input_report_key(input_dev, BTN_TOUCH, down > 0);
+     input_sync(input_dev);
++    return down;
++}
++
++static void release_all_fingers(struct input_dev *input_dev)
++{
++    int i;
++
++    for (i = 0; i < MAX_USING_FINGER_NUM; ++i)
++        fingerInfo[i].pressure = -1;
++    report_fingers(input_dev);
+ }
+ 
+ static struct qt602240_object * qt602240_get_object(struct qt602240_data *data, u8 type)
+@@ -1455,28 +1472,7 @@
+ 
+         if( nPrevID >= id || bChangeUpDn )
+         {
+-            for( i= 0; i<MAX_USING_FINGER_NUM; ++i )
+-            {
+-                if(fingerInfo[i].pressure == -1 )
+-                {
+-                    continue;
+-                }
+-
+-                input_report_abs(input_dev, ABS_MT_POSITION_X, fingerInfo[i].x);
+-                input_report_abs(input_dev, ABS_MT_POSITION_Y, fingerInfo[i].y);
+-                input_report_abs(input_dev, ABS_MT_TOUCH_MAJOR, fingerInfo[i].pressure);
+-                input_report_abs(input_dev, ABS_MT_WIDTH_MAJOR, fingerInfo[i].width);
+-                input_report_abs(input_dev, ABS_MT_TRACKING_ID, i);
+-                input_mt_sync(input_dev);
+-
+-                if(fingerInfo[i].pressure == 0 )
+-                {
+-                    fingerInfo[i].pressure= -1;
+-                }
+-                else touch_count++;
+-            }
+-
+-            input_sync(input_dev);
++            touch_count = report_fingers(input_dev);
+         }
+ 
+         nPrevID= id;
+@@ -1514,6 +1510,7 @@
+                 }
+             }
+         }
++        input_sync(input_dev);
+     }
+     else if( reportid == REPORTID_PALM )          //20102017 julia
+     {
