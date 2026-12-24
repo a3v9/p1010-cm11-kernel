@@ -1119,7 +1119,17 @@
 +MODULE_LICENSE("GPL");
 --- a/include/linux/ti_wilink_st.h
 +++ b/include/linux/ti_wilink_st.h
-@@ -140,12 +140,12 @@
+@@ -25,6 +25,9 @@
+ #ifndef TI_WILINK_ST_H
+ #define TI_WILINK_ST_H
+ 
++#include <linux/skbuff.h>
++#include <linux/wait.h>
++
+ /**
+  * enum proto-type - The protocol on WiLink chips which share a
+  *	common physical interface like UART.
+@@ -140,12 +143,12 @@
   */
  struct st_data_s {
  	unsigned long st_state;
@@ -1133,7 +1143,7 @@
  	unsigned long rx_state;
  	unsigned long rx_count;
  	struct sk_buff *rx_skb;
-@@ -155,6 +155,7 @@
+@@ -155,6 +158,7 @@
  	unsigned char	protos_registered;
  	unsigned long ll_state;
  	void *kim_data;
@@ -1141,7 +1151,7 @@
  };
  
  /*
-@@ -202,8 +203,8 @@
+@@ -202,8 +206,8 @@
  /* time in msec to wait for
   * line discipline to be installed
   */
@@ -1152,7 +1162,7 @@
  #define CMD_WR_TIME	5000
  #define MAKEWORD(a, b)  ((unsigned short)(((unsigned char)(a)) \
  	| ((unsigned short)((unsigned char)(b))) << 8))
-@@ -409,7 +410,28 @@
+@@ -409,7 +413,28 @@
  	u16 plen;
  } __attribute__ ((packed));
  
@@ -1182,7 +1192,7 @@
  struct ti_st_plat_data {
  	long nshutdown_gpio;
  	unsigned char dev_name[UART_DEV_NAME_LEN]; /* uart name */
-@@ -417,6 +439,10 @@
+@@ -417,6 +442,10 @@
  	unsigned long baud_rate;
  	int (*suspend)(struct platform_device *, pm_message_t);
  	int (*resume)(struct platform_device *);
