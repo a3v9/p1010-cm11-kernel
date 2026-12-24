@@ -47,6 +47,10 @@ grep -nE ' error: |Error [0-9]+$|undefined reference|No rule to make' "$OUT/buil
 [ "$(cat "$O/include/config/kernel.release")" = "$RELEASE" ] || { echo "wrong release"; exit 1; }
 cp "$O/arch/arm/boot/zImage" "$O/System.map" "$OUT/"
 if [ "$VARIANT" = full ]; then echo "== Wi-Fi modules"; cp "$O/Module.symvers" "$OUT/"; wifi=0; bash "$HERE/wifi.sh" build "$S" "$W" "$OUT" || wifi=$?; fi
+if [ "$VARIANT" = full ]; then echo "== gyroscope module"
+  make -C "$S" M="$S/samsung/k3g" modules > "$OUT/k3g-build.log" 2>&1 || { tail -20 "$OUT/k3g-build.log"; exit 1; }
+  if grep -E 'undefined!' "$OUT/k3g-build.log"; then exit 1; fi
+  "${CROSS_COMPILE}strip" -g -o "$OUT/k3g.ko" "$S/samsung/k3g/k3g.ko"; fi
 echo "== stage 1 module loader"
 "${CROSS_COMPILE}gcc" -Os -marm -march=armv7-a -mfloat-abi=soft -ffreestanding -fno-builtin -fno-stack-protector \
   -nostdlib -static -Wall -Werror -o "$OUT/insmod" "$HERE/tools/insmod.c"

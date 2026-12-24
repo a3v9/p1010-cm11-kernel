@@ -1,0 +1,19 @@
+--- a/samsung/k3g/k3g.c
++++ b/samsung/k3g/k3g.c
+@@ -270,7 +270,6 @@
+         data->r = ((k3g_dev->pdata->negate_z) ? (-hw_d[0]) : (hw_d[0]));
+     }
+     
+-    printk("[k3g_read_gyro_values] %d, %d, %d \n", data->y, data->p, data->r);
+     return res;
+ }
+ 
+@@ -287,7 +286,7 @@
+     
+     res = device_init();
+     
+-    mdelay(800);
++    msleep(800);    /* was mdelay: froze the whole tablet for 0.8 s */
+     
+     printk("[%s] result of device init = %d\n", __func__, res);
+     

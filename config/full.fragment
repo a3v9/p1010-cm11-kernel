@@ -36,3 +36,11 @@ CONFIG_TUN=y
 # Wi-Fi: CM11's own wl12xx driver (built as modules, see wifi.sh). Its slot is switched by a fixed regulator.
 CONFIG_REGULATOR_FIXED_VOLTAGE=y
 CONFIG_WL12XX_PLATFORM_DATA=y
+# Compressed swap in memory: CM11 leaves only about 20 MB free on this tablet
+CONFIG_RAMZSWAP=y
+CONFIG_RAMZSWAP_STATS=y
+# Bluetooth the way CM11's library expects it (/dev/hci_tty). It takes over the power pin from the old rfkill driver.
+CONFIG_TI_ST=y
+CONFIG_ST_HCI=y
+# CONFIG_BT_WILINK is not set
+# CONFIG_WL127X_RFKILL is not set

@@ -1,0 +1,33 @@
+--- a/drivers/staging/ramzswap/ramzswap_drv.c
++++ b/drivers/staging/ramzswap/ramzswap_drv.c
+@@ -38,6 +38,7 @@
+ 
+ /* Module params (documentation at end) */
+ static unsigned int num_devices;
++static unsigned int disksize_kb = 128 * 1024;
+ 
+ static int rzs_test_flag(struct ramzswap *rzs, u32 index,
+ 			enum rzs_pageflags flag)
+@@ -796,6 +797,13 @@
+ 			goto free_devices;
+ 	}
+ 
++	/* Ready for "swapon /dev/block/ramzswap0" without a setup tool */
++	if (disksize_kb) {
++		devices[0].disksize = disksize_kb << 10;
++		if (ramzswap_ioctl_init_device(&devices[0]))
++			pr_err("ramzswap0 is not set up\n");
++	}
++
+ 	return 0;
+ 
+ free_devices:
+@@ -826,6 +834,8 @@
+ 	pr_debug("Cleanup done!\n");
+ }
+ 
++module_param(disksize_kb, uint, 0);
++MODULE_PARM_DESC(disksize_kb, "Size of ramzswap0 in kB (0: set up by ioctl)");
+ module_param(num_devices, uint, 0);
+ MODULE_PARM_DESC(num_devices, "Number of ramzswap devices");
+ 
