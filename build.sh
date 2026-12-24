@@ -29,6 +29,8 @@ fi
 cd "$S"; for p in "$HERE"/patches/*.patch; do
   case "$VARIANT:$(basename "$p")" in full:*|*:0001-*) echo "== $(basename "$p")"; patch -p1 --forward < "$p";; esac; done
 [ "$VARIANT" != full ] || bash "$HERE/wifi.sh" prepare "$S" "$W"
+# "Kernel version" in Android's settings; this source has a fixed name instead of KBUILD_BUILD_USER
+grep -q 'DooMLoRD' "$S/scripts/mkcompile_h"; sed -i 's/DooMLoRD/NeptuniumDev/; s/UtterChaos/p1wifi/' "$S/scripts/mkcompile_h"
 FRAG=$HERE/config/$VARIANT.fragment; "${CROSS_COMPILE}gcc" --version | head -1
 [ ! -d "$HERE/overlay" ] || cp -r "$HERE/overlay/." "$S/"
 cat "$HERE/config/stock-p1010.config" "$FRAG" > "$O/.config"
@@ -44,6 +46,7 @@ echo "== build"
 rc=0; make -k -C "$S" -j"$(nproc)" zImage > "$OUT/build.log" 2>&1 || rc=$?
 grep -nE ' error: |Error [0-9]+$|undefined reference|No rule to make' "$OUT/build.log" | head -60 || true
 [ $rc = 0 ] || { echo "BUILD FAILED"; tail -5 "$OUT/build.log"; exit 1; }
+grep -q 'LINUX_COMPILE_BY "NeptuniumDev"' "$O/include/generated/compile.h" || { echo "wrong builder name"; exit 1; }
 [ "$(cat "$O/include/config/kernel.release")" = "$RELEASE" ] || { echo "wrong release"; exit 1; }
 cp "$O/arch/arm/boot/zImage" "$O/System.map" "$OUT/"
 if [ "$VARIANT" = full ]; then echo "== Wi-Fi modules"; cp "$O/Module.symvers" "$OUT/"; wifi=0; bash "$HERE/wifi.sh" build "$S" "$W" "$OUT" || wifi=$?; fi

@@ -41,3 +41,5 @@ jobs:
       - run: sudo BB=$PWD/busybox-rom bash stage1/test_trial.sh
       - run: sudo BB=$PWD/busybox-rom bash stage1/test_install.sh
       - run: sudo BB=$PWD/busybox-rom bash stage1/test_drivers.sh
+      - run: sudo BB=$PWD/busybox-rom bash stage1/test_final.sh
+      - run: sudo apt-get install -y -q bison flex >/dev/null; bash stage1/test_script.sh

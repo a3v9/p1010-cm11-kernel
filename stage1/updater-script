@@ -1,0 +1,33 @@
+ui_print("CyanogenMod 11 for GT-P1010 (p1wifi)");
+ui_print("@VERSION@");
+ui_print("by NeptuniumDev");
+ui_print("");
+show_progress(0.05, 10);
+package_extract_dir("p1010", "/tmp/p1010");
+set_perm_recursive(0, 0, 0755, 0755, "/tmp/p1010");
+package_extract_dir("k", "/tmp/p1010k");
+set_perm(0, 0, 0755, "/tmp/p1010k/busybox");
+set_perm(0, 0, 0755, "/tmp/p1010k/kernel.sh");
+assert(run_program("/tmp/p1010/p1010.sh", "check") == 0);
+ui_print("");
+ui_print("Step 1 of 2: kernel and recovery");
+show_progress(0.15, 60);
+assert(run_program("/tmp/p1010k/kernel.sh") == 0);
+ui_print("");
+if run_program("/tmp/p1010/p1010.sh", "ready") == 0 then
+ui_print("Step 2 of 2: CyanogenMod 11");
+show_progress(0.05, 20);
+assert(run_program("/tmp/p1010/p1010.sh", "format") == 0);
+ui_print("Copying CM11 (a few minutes)...");
+show_progress(0.55, 180);
+package_extract_dir("system", "/system");
+@SYSTEM@
+show_progress(0.20, 60);
+ui_print("Checking files...");
+assert(run_program("/tmp/p1010/p1010.sh", "verify") == 0);
+ui_print("Done. The first start can take 10 minutes.");
+else
+ui_print("KERNEL INSTALLED, CM11 NOT YET.");
+ui_print("Now choose advanced, Reboot Recovery,");
+ui_print("then install this same zip again.");
+endif;
